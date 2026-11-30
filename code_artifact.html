@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>汽車磁感應式電子點火系統 — 互動式動態教材</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入字體：Noto Sans TC、Inter 與等寬數值字體 JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* 全域平滑視覺與深色工程面板樣式 */
+    body {
+      background-color: #0b1120;
+      color: #e2e8f0;
+      font-family: 'Noto Sans TC', 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* 互動元件懸停高亮效果 */
+    .interactive-part {
+      cursor: pointer;
+      transition: filter 0.2s ease, opacity 0.2s ease;
+    }
+    .interactive-part:hover {
+      filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.75));
+    }
+    .interactive-part.selected-part {
+      filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.9));
+    }
+
+    /* 自訂美觀滑桿樣式 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1e293b;
+      border-radius: 999px;
+      height: 8px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 3px solid #0f172a;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* 面板微光邊框 */
+    .glass-panel {
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.82) 0%, rgba(15, 23, 42, 0.92) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+    }
+
+    /* 隱藏捲軸但保留滾動功能 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- 頂部標題與色彩圖例列 -->
+  <header class="border-b border-slate-800/90 bg-slate-950/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- 標題區 -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
+            <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2 flex-wrap">
+              汽車磁感應式電子點火系統
+              <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">圖 6-19 &amp; 圖 6-20 互動教材</span>
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-400">動態演示正時轉子磁通變化、正負感應電位、限流電阻分流、電晶體觸發與高壓跳火</p>
+          </div>
+        </div>
+
+        <!-- 專業色彩圖例（清楚對應電路中的六種訊號與電流） -->
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]"></span>
+            <span class="text-sky-200">磁力線 (Φ)</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+            <span class="text-emerald-200">感應正電位 (+)</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800">
+            <span class="w-2.5 h-2.5 rounded-full bg-fuchsia-400 shadow-[0_0_8px_#e879f9]"></span>
+            <span class="text-fuchsia-200">感應負電位 (-) / 洩流</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
+            <span class="text-amber-200">電阻限流 / 基極電流</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]"></span>
+            <span class="text-rose-200">一次側充磁電流</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800">
+            <span class="w-2.5 h-2.5 rounded-full bg-yellow-300 shadow-[0_0_8px_#fde047]"></span>
+            <span class="text-yellow-200">二次側高壓火花</span>
+          </span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容工作區 -->
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-5">
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+
+      <!-- 左側主視覺與儀表區（8欄） -->
+      <div class="xl:col-span-8 flex flex-col gap-5">
+
+        <!-- 互動電路與磁路主舞台 -->
+        <section class="glass-panel rounded-2xl p-3 sm:p-4 relative overflow-hidden">
+          <!-- 舞台頂部狀態標籤與操作提示 -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
+            <div class="flex items-center gap-2">
+              <span id="stageBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>圖 6-19 階段：凸角靠近磁鐵（產生正電位 → 充磁）</span>
+              </span>
+              <span id="modeSubBadge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs bg-slate-800 text-slate-300 border border-slate-700">
+                連續動態模擬中
+              </span>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-400">
+              <span class="hidden md:inline">💡 點擊圖中任意零件可查看專業解析</span>
+              <button id="soundToggleBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+                <span id="soundIcon">🔇</span>
+                <span>跳火音效</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 核心向量動態電路圖 SVG -->
+          <div class="w-full rounded-xl bg-slate-950/90 border border-slate-800/80 p-1 sm:p-2 relative">
+            <svg id="circuitSvg" viewBox="0 0 940 500" class="w-full h-auto block select-none" role="img" aria-label="磁感應式電子點火系統動態電路圖">
+              <defs>
+                <!-- 發光濾鏡 -->
+                <filter id="glowCyan" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="3.5" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+                <filter id="glowRed" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="4" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+                <filter id="glowAmber" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="3" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+                <filter id="glowSpark" x="-60%" y="-60%" width="220%" height="220%">
+                  <feGaussianBlur stdDeviation="5.5" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+
+                <!-- 漸層材質 -->
+                <linearGradient id="magnetGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#ef4444" stop-opacity="0.9" />
+                  <stop offset="48%" stop-color="#64748b" />
+                  <stop offset="52%" stop-color="#475569" />
+                  <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.9" />
+                </linearGradient>
+                <linearGradient id="rotorGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#eab308" />
+                  <stop offset="50%" stop-color="#ca8a04" />
+                  <stop offset="100%" stop-color="#a16207" />
+                </linearGradient>
+                <linearGradient id="yokeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#d6c595" />
+                  <stop offset="100%" stop-color="#b59d63" />
+                </linearGradient>
+                <radialGradient id="coilFieldGrad" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.55" />
+                  <stop offset="65%" stop-color="#f43f5e" stop-opacity="0.18" />
+                  <stop offset="100%" stop-color="#f43f5e" stop-opacity="0" />
+                </radialGradient>
+
+                <!-- 箭頭標記 -->
+                <marker id="arrowRed" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#f43f5e" />
+                </marker>
+                <marker id="arrowCyan" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+                </marker>
+              </defs>
+
+              <!-- 背景工程網格 -->
+              <g opacity="0.08" stroke="#94a3b8" stroke-width="1">
+                <path d="M0 50 H940 M0 100 H940 M0 150 H940 M0 200 H940 M0 250 H940 M0 300 H940 M0 350 H940 M0 400 H940 M0 450 H940" />
+                <path d="M60 0 V500 M120 0 V500 M180 0 V500 M240 0 V500 M300 0 V500 M360 0 V500 M420 0 V500 M480 0 V500 M540 0 V500 M600 0 V500 M660 0 V500 M720 0 V500 M780 0 V500 M840 0 V500 M900 0 V500" />
+              </g>
+
+              <!-- 區域分界提示框 -->
+              <rect x="20" y="20" width="352" height="462" rx="14" fill="rgba(15, 23, 42, 0.45)" stroke="rgba(56, 189, 248, 0.16)" stroke-dasharray="5 5" />
+              <text x="36" y="44" fill="#7dd3fc" font-size="13" font-weight="700" letter-spacing="0.5">信號產生器（磁感應區）</text>
+
+              <rect x="386" y="20" width="534" height="462" rx="14" fill="rgba(15, 23, 42, 0.45)" stroke="rgba(248, 113, 113, 0.16)" stroke-dasharray="5 5" />
+              <text x="404" y="44" fill="#fca5a5" font-size="13" font-weight="700" letter-spacing="0.5">點火控制器與點火線圈迴路（12V 低壓 → 高壓）</text>
+
+              <!-- ==================== 靜態基礎導線層 ==================== -->
+              <g id="baseWires" fill="none" stroke="#475569" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <!-- 電瓶正極 -> 點火開關 -> 頂部母線 -> 電阻頂端 -->
+                <path d="M 855 305 L 855 188" />
+                <path d="M 855 122 L 855 62 L 425 62 L 425 112" />
+                <!-- 電阻底端 -> 基極節點 -> 二極體陽極 -->
+                <path d="M 425 198 L 425 328" />
+                <!-- 基極節點 -> 電晶體基極 -->
+                <path d="M 425 305 L 555 305" />
+                <!-- 二極體陰極 -> 信號線圈上端 -->
+                <path d="M 425 362 L 425 384 L 266 384" />
+                <!-- 頂部母線 -> 一次線圈 -> 電晶體集極 -->
+                <path d="M 595 62 L 595 118" />
+                <path d="M 595 208 L 595 270" />
+                <!-- 頂部母線分支 -> 二次線圈上端 -->
+                <path d="M 595 86 L 668 86 L 668 118" />
+                <!-- 二次線圈下端 -> 接分電盤與火星塞 -->
+                <path d="M 668 208 L 668 242 L 758 242" />
+                <!-- 電晶體射極 -> 底部搭鐵母線 -->
+                <path d="M 595 340 L 595 436" />
+                <!-- 信號線圈下端 -> 底部搭鐵母線 -> 電瓶負極 -->
+                <path d="M 266 436 L 855 436 L 855 375" />
+              </g>
+
+              <!-- ==================== 動態電流發光路徑層 ==================== -->
+              <!-- 1. 電瓶正極 -> 開關 -> 頂部母線 (電瓶供電主幹線) -->
+              <path id="flowSupplyMain" d="M 855 305 L 855 62 L 595 62" fill="none" stroke="#f59e0b" stroke-width="4" stroke-dasharray="10 10" stroke-linecap="round" opacity="0" filter="url(#glowAmber)" />
+
+              <!-- 2. 頂部母線 -> 限流電阻 -> 基極節點 (經過細吸管限流的微弱電流) -->
+              <path id="flowResistor" d="M 595 62 L 425 62 L 425 112 M 425 198 L 425 305" fill="none" stroke="#fbbf24" stroke-width="3.2" stroke-dasharray="7 10" stroke-linecap="round" opacity="0" filter="url(#glowAmber)" />
+
+              <!-- 3. 基極觸發電流：基極節點 -> 電晶體 B -> E -> 搭鐵回電瓶負極 (圖 6-19 導通時) -->
+              <path id="flowBaseTrigger" d="M 425 305 L 555 305 L 575 305 L 595 335 L 595 436 L 855 436 L 855 375" fill="none" stroke="#fbbf24" stroke-width="3.5" stroke-dasharray="7 10" stroke-linecap="round" opacity="0" filter="url(#glowAmber)" />
+
+              <!-- 4. 二極體洩流旁路：基極節點 -> 二極體 -> 信號線圈(負電位) -> 搭鐵回電瓶負極 (圖 6-20 切斷時) -->
+              <path id="flowDiodeShunt" d="M 425 305 L 425 384 L 266 384 L 250 410 L 266 436 L 855 436 L 855 375" fill="none" stroke="#e879f9" stroke-width="3.8" stroke-dasharray="7 9" stroke-linecap="round" opacity="0" filter="url(#glowAmber)" />
+
+              <!-- 5. 一次側大電流充磁迴路：頂部母線 -> 一次線圈 -> 電晶體 C-E -> 搭鐵回電瓶負極 -->
+              <path id="flowPrimaryCharge" d="M 595 62 L 595 270 L 595 340 L 595 436 L 855 436 L 855 375" fill="none" stroke="#f43f5e" stroke-width="5.5" stroke-dasharray="12 10" stroke-linecap="round" opacity="0" filter="url(#glowRed)" />
+
+              <!-- 6. 二次側高壓跳火路徑 -->
+              <path id="flowSecondaryHV" d="M 668 118 L 668 242 L 764 242" fill="none" stroke="#fde047" stroke-width="5" stroke-dasharray="9 6" stroke-linecap="round" opacity="0" filter="url(#glowSpark)" />
+
+              <!-- ==================== 左側：信號產生器組件 ==================== -->
+
+              <!-- 導磁鐵芯（連接永久磁鐵底部與信號線圈中心） -->
+              <g id="part-core" class="interactive-part" data-part="pickupCoil">
+                <path d="M 135 362 L 154 405 Q 170 444 212 444 L 238 444 Q 254 444 254 426 L 254 302 L 236 302 L 236 420 Q 236 426 226 426 L 210 426 Q 182 426 170 396 L 152 355 Z" fill="url(#yokeGrad)" stroke="#78716c" stroke-width="1.5" />
+              </g>
+
+              <!-- 永久磁鐵（傾斜放置，N極朝向正時轉子，S極接導磁鐵芯） -->
+              <g id="part-magnet" class="interactive-part" data-part="magnet">
+                <g transform="translate(122, 310) rotate(-26)">
+                  <rect x="-20" y="-68" width="40" height="136" rx="5" fill="url(#magnetGrad)" stroke="#cbd5e1" stroke-width="1.5" />
+                  <!-- N / S 極標示 -->
+                  <text x="0" y="-42" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="900">N</text>
+                  <text x="0" y="52" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="900">S</text>
+                </g>
+                <text x="58" y="218" fill="#cbd5e1" font-size="13" font-weight="700">永久磁鐵</text>
+                <path d="M 80 226 L 98 250" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrowCyan)" />
+              </g>
+
+              <!-- 正時轉子（4凸角，順時針旋轉！） -->
+              <g id="part-rotor" class="interactive-part" data-part="rotor">
+                <!-- 旋轉群組：中心點 (245, 222) -->
+                <g id="rotorGroup" transform="rotate(-20, 245, 222)">
+                  <!-- 4 個凸角（分別位於 0°, 90°, 180°, 270°，當 rotate=0 時正對下方 90° 線圈與左側 180° 磁鐵） -->
+                  <rect x="234" y="156" width="22" height="24" rx="3" fill="url(#rotorGrad)" stroke="#fde047" stroke-width="1.2" />
+                  <rect x="234" y="264" width="22" height="24" rx="3" fill="url(#rotorGrad)" stroke="#fde047" stroke-width="1.2" />
+                  <rect x="179" y="211" width="24" height="22" rx="3" fill="url(#rotorGrad)" stroke="#fde047" stroke-width="1.2" />
+                  <rect x="287" y="211" width="24" height="22" rx="3" fill="url(#rotorGrad)" stroke="#fde047" stroke-width="1.2" />
+                  <!-- 轉子本體圓環 -->
+                  <circle cx="245" cy="222" r="46" fill="url(#rotorGrad)" stroke="#fef08a" stroke-width="1.5" />
+                  <circle cx="245" cy="222" r="26" fill="#0b1120" stroke="#ca8a04" stroke-width="2" />
+                  <!-- 轉軸鍵槽細節，讓旋轉感更真實 -->
+                  <circle cx="245" cy="222" r="7" fill="#334155" stroke="#64748b" stroke-width="1.5" />
+                  <rect x="242" y="211" width="6" height="6" fill="#64748b" />
+                </g>
+
+                <!-- 順時針紅色方向箭頭（固定在轉子內側，與課本一致由右向左彎曲表示順時針） -->
+                <path d="M 262 237 A 20 20 0 0 1 229 237" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round" marker-end="url(#arrowRed)" />
+                <text x="245" y="138" text-anchor="middle" fill="#fde047" font-size="13" font-weight="700">正時轉子（順時針）</text>
+              </g>
+
+              <!-- 磁力線動態迴路（藍色虛線，強度與密度隨凸角氣隙即時變化！） -->
+              <g id="fluxGroup" pointer-events="none">
+                <!-- 主磁力線封閉路徑 -->
+                <path id="fluxPathMain" d="M 135 280 C 165 232, 198 225, 224 236 C 248 247, 245 276, 245 304 L 245 426 C 245 438, 220 436, 194 434 C 165 430, 152 396, 138 358 Z" fill="none" stroke="#38bdf8" stroke-width="3.2" stroke-dasharray="8 7" stroke-linecap="round" filter="url(#glowCyan)" />
+                <!-- 輔助內圈磁力線（磁通高時更亮，低時變淡） -->
+                <path id="fluxPathSub" d="M 142 290 C 172 246, 200 240, 220 248 C 238 256, 240 280, 240 310 L 240 420 C 240 429, 218 428, 196 426 C 172 422, 160 394, 146 356 Z" fill="none" stroke="#7dd3fc" stroke-width="1.8" stroke-dasharray="5 9" stroke-linecap="round" opacity="0.7" />
+                <!-- 氣隙磁通強度指示光暈 -->
+                <ellipse id="airGapGlow" cx="245" cy="292" rx="18" ry="8" fill="#38bdf8" opacity="0.35" filter="url(#glowCyan)" />
+              </g>
+
+              <!-- 信號產生器感知線圈（纏繞在鐵芯上） -->
+              <g id="part-pickup" class="interactive-part" data-part="pickupCoil">
+                <!-- 線圈多匝繞組 -->
+                <g stroke="#cbd5e1" stroke-width="3.2" fill="none" stroke-linecap="round">
+                  <path d="M 226 382 C 232 376, 258 376, 266 382" />
+                  <path d="M 226 392 C 232 386, 258 386, 266 392" />
+                  <path d="M 226 402 C 232 396, 258 396, 266 402" />
+                  <path d="M 226 412 C 232 406, 258 406, 266 412" />
+                  <path d="M 226 422 C 232 416, 258 416, 266 422" />
+                  <path d="M 226 432 C 232 426, 258 426, 266 432" />
+                </g>
+                <!-- 感應線圈發光疊加層（依正負電位變色） -->
+                <rect id="pickupCoilGlow" x="224" y="376" width="44" height="62" rx="6" fill="none" stroke="#34d399" stroke-width="2" opacity="0.4" />
+                <text x="245" y="468" text-anchor="middle" fill="#cbd5e1" font-size="13" font-weight="700">信號線圈</text>
+
+                <!-- 動態正負極性符號（上端與下端） -->
+                <g id="polarityTop" transform="translate(290, 368)">
+                  <circle cx="0" cy="0" r="11" fill="#064e3b" stroke="#34d399" stroke-width="1.5" />
+                  <text id="polarityTopText" x="0" y="5" text-anchor="middle" fill="#34d399" font-size="16" font-weight="900">+</text>
+                </g>
+                <g id="polarityBottom" transform="translate(290, 452)">
+                  <circle cx="0" cy="0" r="11" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5" />
+                  <text id="polarityBottomText" x="0" y="5" text-anchor="middle" fill="#94a3b8" font-size="16" font-weight="900">−</text>
+                </g>
+              </g>
+
+              <!-- 迷你即時脈衝波形框（對應課本中「產生正電位 / 產生負電位」小圖） -->
+              <g transform="translate(308, 390)">
+                <rect x="0" y="0" width="94" height="40" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+                <line x1="6" y1="20" x2="88" y2="20" stroke="#475569" stroke-width="1" stroke-dasharray="2 2" />
+                <path id="miniWavePath" d="M 8 20 Q 45 20 86 20" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" />
+                <text id="miniWaveLabel" x="47" y="56" text-anchor="middle" fill="#34d399" font-size="11.5" font-weight="700">產生正電位</text>
+              </g>
+
+              <!-- ==================== 中間：限流電阻、二極體與電晶體 ==================== -->
+
+              <!-- 限流電阻（細吸管限流關鍵零件） -->
+              <g id="part-resistor" class="interactive-part" data-part="resistor">
+                <rect x="405" y="110" width="40" height="90" rx="8" fill="rgba(251, 191, 36, 0.06)" stroke="transparent" />
+                <path d="M 425 112 L 425 122 L 437 128 L 413 140 L 437 152 L 413 164 L 437 176 L 413 188 L 425 194 L 425 198" fill="none" stroke="#fbbf24" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" />
+                <text x="454" y="148" fill="#fcd34d" font-size="13" font-weight="700">限流電阻</text>
+                <text x="454" y="166" fill="#94a3b8" font-size="10.5">限制微弱電流</text>
+              </g>
+
+              <!-- 基極節點接點 -->
+              <circle id="nodeB" cx="425" cy="305" r="5.5" fill="#fbbf24" stroke="#0f172a" stroke-width="1.5" />
+
+              <!-- 二極體（單向止回閥） -->
+              <g id="part-diode" class="interactive-part" data-part="diode">
+                <rect x="402" y="324" width="46" height="44" rx="8" fill="rgba(15,23,42,0.01)" />
+                <!-- 陽極三角向下，陰極橫槓在下 -->
+                <polygon id="diodeTri" points="411,330 439,330 425,356" fill="#334155" stroke="#e2e8f0" stroke-width="2" />
+                <line id="diodeBar" x1="410" y1="358" x2="440" y2="358" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round" />
+                <!-- 二極體即時狀態標籤 -->
+                <text x="448" y="344" fill="#cbd5e1" font-size="12" font-weight="700">二極體</text>
+                <text id="diodeStatusText" x="448" y="360" fill="#f87171" font-size="11" font-weight="700">逆偏截止</text>
+              </g>
+
+              <!-- NPN 電晶體（無接點高速開關） -->
+              <g id="part-transistor" class="interactive-part" data-part="transistor">
+                <!-- 外圓 -->
+                <circle id="transistorCircle" cx="595" cy="305" r="36" fill="#0f172a" stroke="#94a3b8" stroke-width="3" />
+                <!-- 基極豎線 -->
+                <line x1="579" y1="286" x2="579" y2="324" stroke="#e2e8f0" stroke-width="3.5" stroke-linecap="round" />
+                <!-- 基極引腳 -->
+                <line x1="555" y1="305" x2="579" y2="305" stroke="#e2e8f0" stroke-width="3" />
+                <!-- 集極斜線 -->
+                <line x1="579" y1="295" x2="595" y2="280" stroke="#e2e8f0" stroke-width="3" />
+                <line x1="595" y1="270" x2="595" y2="281" stroke="#e2e8f0" stroke-width="3" />
+                <!-- 射極斜線與 NPN 箭頭 -->
+                <line x1="579" y1="315" x2="595" y2="331" stroke="#e2e8f0" stroke-width="3" />
+                <polygon points="596,332 585,329 592,321" fill="#e2e8f0" />
+                <line x1="595" y1="331" x2="595" y2="342" stroke="#e2e8f0" stroke-width="3" />
+
+                <!-- 腳位標註 B / C / E -->
+                <text x="548" y="297" fill="#fbbf24" font-size="11" font-weight="700">B</text>
+                <text x="606" y="268" fill="#fca5a5" font-size="11" font-weight="700">C</text>
+                <text x="606" y="354" fill="#94a3b8" font-size="11" font-weight="700">E</text>
+
+                <!-- 電晶體即時 ON/OFF 膠囊標籤 -->
+                <g transform="translate(642, 290)">
+                  <rect id="transistorBadgeBg" x="0" y="0" width="84" height="32" rx="8" fill="#064e3b" stroke="#34d399" stroke-width="1.5" />
+                  <text id="transistorBadgeText" x="42" y="20" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="800">導通 ON</text>
+                </g>
+                <text x="642" y="338" fill="#cbd5e1" font-size="12" font-weight="700">電晶體開關</text>
+              </g>
+
+              <!-- ==================== 右側：點火線圈、分電盤/火星塞、開關與電瓶 ==================== -->
+
+              <!-- 點火線圈組件（粉紅透明框） -->
+              <g id="part-coil" class="interactive-part" data-part="ignitionCoil">
+                <!-- 一次側充磁磁場發光橢圓（隨充磁強度縮放） -->
+                <ellipse id="primaryMagField" cx="595" cy="162" rx="45" ry="52" fill="url(#coilFieldGrad)" opacity="0" />
+
+                <!-- 點火線圈外盒 -->
+                <rect x="554" y="104" width="154" height="118" rx="12" fill="rgba(244, 63, 94, 0.12)" stroke="rgba(251, 113, 133, 0.45)" stroke-width="1.8" />
+
+                <!-- 一次線圈（低壓線圈，粗線少匝） -->
+                <path id="primaryCoilWire" d="M 595 118 C 613 118, 613 136, 595 136 C 613 136, 613 154, 595 154 C 613 154, 613 172, 595 172 C 613 172, 613 190, 595 190 C 613 190, 613 208, 595 208" fill="none" stroke="#fda4af" stroke-width="3.6" stroke-linecap="round" />
+
+                <!-- 中央鐵芯線 -->
+                <line x1="628" y1="118" x2="628" y2="208" stroke="#94a3b8" stroke-width="2.5" />
+                <line x1="635" y1="118" x2="635" y2="208" stroke="#94a3b8" stroke-width="2.5" />
+
+                <!-- 二次線圈（高壓線圈，細線多匝） -->
+                <path id="secondaryCoilWire" d="M 668 118 C 652 118, 652 130, 668 130 C 652 130, 652 142, 668 142 C 652 142, 652 154, 668 154 C 652 154, 652 166, 668 166 C 652 166, 652 178, 668 178 C 652 178, 652 190, 668 190 C 652 190, 652 208, 668 208" fill="none" stroke="#93c5fd" stroke-width="2.6" stroke-linecap="round" />
+
+                <!-- 標示文字 -->
+                <text x="631" y="96" text-anchor="middle" fill="#fda4af" font-size="13" font-weight="800">點火線圈</text>
+                <text x="588" y="216" text-anchor="middle" fill="#fda4af" font-size="10">一次低壓</text>
+                <text x="674" y="216" text-anchor="middle" fill="#93c5fd" font-size="10">二次高壓</text>
+
+                <!-- 磁場儲能狀態微文字 -->
+                <text id="coilEnergyText" x="512" y="156" text-anchor="middle" fill="#fb7185" font-size="11.5" font-weight="700">充磁儲能中</text>
+              </g>
+
+              <!-- 節點圓點 -->
+              <circle cx="595" cy="62" r="4.5" fill="#e2e8f0" />
+              <circle cx="595" cy="86" r="4" fill="#e2e8f0" />
+              <circle cx="595" cy="436" r="4.5" fill="#e2e8f0" />
+
+              <!-- 分電盤與火星塞跳火視覺模組 -->
+              <g id="part-spark" class="interactive-part" data-part="sparkPlug">
+                <rect x="752" y="206" width="76" height="84" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5" />
+                <text x="790" y="222" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="700">分電盤→火星塞</text>
+                <!-- 火星塞中央電極 -->
+                <rect x="784" y="232" width="12" height="22" rx="2" fill="#e2e8f0" />
+                <rect x="788" y="254" width="4" height="8" fill="#94a3b8" />
+                <!-- 接地側電極 -->
+                <path d="M 804 252 L 804 272 L 788 272" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                <!-- 接地符號 -->
+                <line x1="784" y1="278" x2="796" y2="278" stroke="#64748b" stroke-width="1.5" />
+                <line x1="787" y1="282" x2="793" y2="282" stroke="#64748b" stroke-width="1.5" />
+
+                <!-- 動態高壓電弧火花 -->
+                <g id="sparkArcGroup" opacity="0" filter="url(#glowSpark)">
+                  <circle cx="790" cy="266" r="14" fill="#fde047" opacity="0.45" />
+                  <path id="sparkBolt" d="M 790 261 L 785 266 L 793 268 L 789 272" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M 780 265 L 774 263 M 800 265 L 806 263 M 790 256 L 790 251" stroke="#fde047" stroke-width="1.8" stroke-linecap="round" />
+                </g>
+              </g>
+
+              <!-- 點火開關（可直接在圖上點擊開/關！） -->
+              <g id="part-switch" class="interactive-part" data-part="ignitionSwitch">
+                <rect x="832" y="114" width="74" height="84" rx="10" fill="rgba(15, 23, 42, 0.55)" stroke="#334155" stroke-width="1.2" />
+                <!-- 上下接點 -->
+                <circle cx="855" cy="124" r="5" fill="#0f172a" stroke="#e2e8f0" stroke-width="2.5" />
+                <circle cx="855" cy="186" r="5" fill="#0f172a" stroke="#e2e8f0" stroke-width="2.5" />
+                <!-- 可動開關閘刀 -->
+                <line id="switchBlade" x1="855" y1="181" x2="855" y2="128" stroke="#34d399" stroke-width="4" stroke-linecap="round" />
+                <text x="886" y="148" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="700">點火</text>
+                <text x="886" y="162" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="700">開關</text>
+                <text id="switchStateLabel" x="886" y="182" text-anchor="middle" fill="#34d399" font-size="11" font-weight="900">ON</text>
+              </g>
+
+              <!-- 12V 電瓶 -->
+              <g id="part-battery" class="interactive-part" data-part="battery">
+                <rect x="824" y="302" width="66" height="76" rx="8" fill="rgba(15, 23, 42, 0.5)" stroke="transparent" />
+                <!-- 電瓶長短極板 -->
+                <line x1="837" y1="312" x2="873" y2="312" stroke="#f87171" stroke-width="4" stroke-linecap="round" />
+                <line x1="846" y1="326" x2="864" y2="326" stroke="#60a5fa" stroke-width="4.5" stroke-linecap="round" />
+                <line x1="837" y1="342" x2="873" y2="342" stroke="#f87171" stroke-width="4" stroke-linecap="round" />
+                <line x1="846" y1="356" x2="864" y2="356" stroke="#60a5fa" stroke-width="4.5" stroke-linecap="round" />
+                <line x1="855" y1="356" x2="855" y2="375" stroke="#475569" stroke-width="3" />
+                <line x1="855" y1="305" x2="855" y2="312" stroke="#475569" stroke-width="3" />
+
+                <text x="884" y="314" fill="#f87171" font-size="16" font-weight="900">+</text>
+                <text x="884" y="366" fill="#60a5fa" font-size="16" font-weight="900">−</text>
+                <text x="855" y="398" text-anchor="middle" fill="#cbd5e1" font-size="12" font-weight="700">12V 電瓶</text>
+              </g>
+
+              <!-- 接地搭鐵提示 -->
+              <g transform="translate(595, 436)">
+                <line x1="0" y1="0" x2="0" y2="16" stroke="#64748b" stroke-width="2" />
+                <line x1="-12" y1="16" x2="12" y2="16" stroke="#64748b" stroke-width="2" />
+                <line x1="-8" y1="21" x2="8" y2="21" stroke="#64748b" stroke-width="2" />
+                <line x1="-4" y1="26" x2="4" y2="26" stroke="#64748b" stroke-width="2" />
+                <text x="18" y="22" fill="#94a3b8" font-size="11">搭鐵 (0V)</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- 互動操控台 -->
+          <div class="mt-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+            <!-- 課本階段快速切換按鈕 -->
+            <div class="md:col-span-7 flex flex-wrap gap-2">
+              <button data-preset="auto" class="preset-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-sky-500 text-slate-950 shadow-lg shadow-sky-500/25 transition flex items-center gap-1.5">
+                <span>▶</span> 連續動態運轉
+              </button>
+              <button data-preset="fig619" class="preset-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 transition">
+                圖 6-19：靠近（正電位・充磁）
+              </button>
+              <button data-preset="aligned" class="preset-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-500/30 transition">
+                正對磁鐵（0V 臨界）
+              </button>
+              <button data-preset="fig620" class="preset-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-fuchsia-300 border border-fuchsia-500/30 transition">
+                圖 6-20：離開（負電位・跳火）
+              </button>
+            </div>
+
+            <!-- 電源開關與播放暫停 -->
+            <div class="md:col-span-5 flex flex-wrap md:justify-end gap-2">
+              <button id="playPauseBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 transition min-w-[92px]">
+                ⏸ 暫停
+              </button>
+              <button id="ignitionBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/50 transition">
+                🔑 點火開關：ON
+              </button>
+            </div>
+          </div>
+
+          <!-- 轉速與手動角度精細滑桿 -->
+          <div class="mt-3 pt-3 border-t border-slate-800/80 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- 手動轉動正時轉子 -->
+            <div class="bg-slate-900/70 rounded-xl p-3 border border-slate-800">
+              <div class="flex items-center justify-between text-xs mb-2">
+                <span class="font-bold text-slate-200">🎛️ 手動微調正時轉子角度（順時針）</span>
+                <span id="angleReadout" class="font-mono font-bold text-sky-400">-20.0° (靠近中)</span>
+              </div>
+              <input id="angleSlider" type="range" min="-45" max="45" step="0.5" value="-20" class="w-full" />
+              <div class="flex justify-between text-[11px] text-slate-400 mt-1.5">
+                <span class="text-emerald-400">-45° 靠近 (正電位)</span>
+                <span class="text-sky-400">0° 正對</span>
+                <span class="text-fuchsia-400">+45° 離開 (負電位)</span>
+              </div>
+            </div>
+
+            <!-- 旋轉速度調整 -->
+            <div class="bg-slate-900/70 rounded-xl p-3 border border-slate-800">
+              <div class="flex items-center justify-between text-xs mb-2">
+                <span class="font-bold text-slate-200">⏱️ 轉子演示速度（慢動作更易觀察）</span>
+                <span id="speedReadout" class="font-mono font-bold text-amber-400">1.0x (標準教學)</span>
+              </div>
+              <input id="speedSlider" type="range" min="0.2" max="2.5" step="0.1" value="0.8" class="w-full" />
+              <div class="flex justify-between text-[11px] text-slate-400 mt-1.5">
+                <span>0.2x 超慢動作</span>
+                <span>1.0x 教學標準</span>
+                <span>2.5x 引擎加速</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 即時多軌示波器面板 -->
+        <section class="glass-panel rounded-2xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                <span>📈</span> 即時同步示波器（磁通量・感應電位・一次電流）
+              </h2>
+              <p class="text-xs text-slate-400">觀察法拉第電磁感應定律：磁通量增加斜率產生正電位，減少斜率產生負電位並切斷一次側電流</p>
+            </div>
+            <div class="flex flex-wrap gap-3 text-xs font-medium">
+              <span class="text-sky-400">┄ 磁通量 Φ</span>
+              <span class="text-emerald-400">━ 感應正/負電位 V</span>
+              <span class="text-rose-400">━ 一次充磁電流 I</span>
+              <span class="text-yellow-300">⚡ 高壓跳火點</span>
+            </div>
+          </div>
+          <div id="oscContainer" class="w-full h-44 sm:h-48 rounded-xl bg-slate-950 border border-slate-800 overflow-hidden relative">
+            <canvas id="oscCanvas" class="w-full h-full block"></canvas>
+          </div>
+        </section>
+      </div>
+
+      <!-- 右側專業解說與零件解剖面板（4欄） -->
+      <aside class="xl:col-span-4 flex flex-col gap-5">
+
+        <!-- 即時運作流程三步驟解說卡 -->
+        <section class="glass-panel rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <span>🧭</span> 即時電路運作解析
+            </h2>
+            <span id="liveStatePill" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              充磁階段
+            </span>
+          </div>
+
+          <!-- 即時數值儀表小卡 -->
+          <div class="grid grid-cols-3 gap-2 mb-4">
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 text-center">
+              <div class="text-[11px] text-slate-400">信號感應電位</div>
+              <div id="meterVsig" class="font-mono text-base font-bold text-emerald-400 mt-0.5">+2.4 V</div>
+            </div>
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 text-center">
+              <div class="text-[11px] text-slate-400">電晶體狀態</div>
+              <div id="meterTransistor" class="font-mono text-base font-bold text-emerald-400 mt-0.5">ON 導通</div>
+            </div>
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 text-center">
+              <div class="text-[11px] text-slate-400">一次線圈電流</div>
+              <div id="meterIpri" class="font-mono text-base font-bold text-rose-400 mt-0.5">3.6 A</div>
+            </div>
+          </div>
+
+          <!-- 三步驟動態解說卡片 -->
+          <div class="space-y-2.5 text-xs sm:text-sm">
+            <!-- 步驟 1 -->
+            <div id="stepCard1" class="rounded-xl p-3 bg-slate-900/80 border border-sky-500/30 transition-all">
+              <div class="flex items-center justify-between font-bold text-sky-300 mb-1">
+                <span>① 正時轉子與磁通變化</span>
+                <span id="step1Tag" class="text-[11px] px-2 py-0.5 rounded bg-sky-500/20">磁力線增加</span>
+              </div>
+              <p id="step1Desc" class="text-slate-300 leading-relaxed">
+                凸角順時針靠近磁鐵與線圈鐵芯，氣隙縮小、磁阻降低，穿過線圈的藍色磁力線迅速增加，感應出「上正、下負」的綠色正電位。
+              </p>
+            </div>
+
+            <!-- 步驟 2 -->
+            <div id="step2Card" class="rounded-xl p-3 bg-slate-900/80 border border-amber-500/30 transition-all">
+              <div class="flex items-center justify-between font-bold text-amber-300 mb-1">
+                <span>② 電瓶 → 電阻 → 二極體流向</span>
+                <span id="step2Tag" class="text-[11px] px-2 py-0.5 rounded bg-amber-500/20">注入基極</span>
+              </div>
+              <p id="step2Desc" class="text-slate-300 leading-relaxed">
+                電瓶正電經點火開關與「限流電阻」變為微弱控制電流。因線圈正電位使二極體逆偏截止，電流被迫全數向右注入電晶體基極 (B)。
+              </p>
+            </div>
+
+            <!-- 步驟 3 -->
+            <div id="step3Card" class="rounded-xl p-3 bg-slate-900/80 border border-rose-500/30 transition-all">
+              <div class="flex items-center justify-between font-bold text-rose-300 mb-1">
+                <span>③ 電晶體開關與點火線圈</span>
+                <span id="step3Tag" class="text-[11px] px-2 py-0.5 rounded bg-rose-500/20">低壓充磁</span>
+              </div>
+              <p id="step3Desc" class="text-slate-300 leading-relaxed">
+                電晶體獲得基極電流而導通 (ON)，電瓶大電流流經一次線圈與電晶體搭鐵，在點火線圈內建立強大磁場（充磁儲能）。
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 關鍵觀念專區（特別解答：負電位為何不與電瓶正電強碰） & 零件點選詳解 -->
+        <section class="glass-panel rounded-2xl p-4">
+          <!-- 分頁切換 -->
+          <div class="flex rounded-xl bg-slate-900 p-1 border border-slate-800 mb-3 text-xs font-bold">
+            <button id="tabConceptBtn" type="button" class="flex-1 py-2 rounded-lg bg-indigo-500/25 text-indigo-200 border border-indigo-500/40 transition">
+              💡 關鍵解惑：為何不會強碰？
+            </button>
+            <button id="tabPartBtn" type="button" class="flex-1 py-2 rounded-lg text-slate-400 hover:text-slate-200 transition">
+              🔍 零件解剖詳解
+            </button>
+          </div>
+
+          <!-- 分頁 1：觀念深度白話解析 -->
+          <div id="tabConceptContent" class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+            <div class="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3">
+              <h3 class="font-bold text-amber-300 mb-1 flex items-center gap-1.5">
+                <span>🥤</span> 1. 限流電阻＝「極細的吸管」
+              </h3>
+              <p>
+                電瓶的 +12V 正電並不是直接硬接線圈，中間隔著<strong class="text-amber-200">限流電阻</strong>。它把電瓶的大電流限制成極微弱的控制電流（僅數十毫安培），因此無論流向電晶體還是流向線圈，都非常溫和，絕不會短路冒火花。
+              </p>
+            </div>
+
+            <div class="rounded-xl bg-fuchsia-500/10 border border-fuchsia-500/30 p-3">
+              <h3 class="font-bold text-fuchsia-300 mb-1 flex items-center gap-1.5">
+                <span>🚰</span> 2. 負電位＋二極體＝「打開低窪排水孔」
+              </h3>
+              <p>
+                電流永遠順著從高電位流向低電位，不是互相對撞。當圖 6-20 線圈產生<strong class="text-fuchsia-200">負電位（紫色）</strong>時，二極體單向閥立刻導通，把通過電阻的那股微弱正電流全部「向下吸走」流回搭鐵。
+              </p>
+            </div>
+
+            <div class="rounded-xl bg-yellow-500/10 border border-yellow-500/30 p-3">
+              <h3 class="font-bold text-yellow-300 mb-1 flex items-center gap-1.5">
+                <span>⚡</span> 3. 搶走基極電流 → 瞬間斷電跳火
+              </h3>
+              <p>
+                微弱電流一被負電位吸走，電晶體基極電壓立刻掉到 0.7V 以下而<strong class="text-white">瞬間截止 (OFF)</strong>。一次線圈電流驟斷、磁場崩潰，二次線圈隨即感應出數萬伏特高壓電送往分電盤與火星塞跳火！
+              </p>
+            </div>
+          </div>
+
+          <!-- 分頁 2：點擊零件詳細說明 -->
+          <div id="tabPartContent" class="hidden space-y-3">
+            <div class="flex flex-wrap gap-1.5">
+              <button data-select-part="rotor" class="part-chip px-2.5 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">正時轉子</button>
+              <button data-select-part="magnet" class="part-chip px-2.5 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">永久磁鐵</button>
+              <button data-select-part="pickupCoil" class="part-chip px-2.5 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">信號線圈</button>
+              <button data-select-part="resistor" class="part-chip px-2.5 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">限流電阻</button>
+              <button data-select-part="diode" class="part-chip px-2.5 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">二極體</button>
+              <button data-select-part="transistor" class="part-chip px-2.5 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">電晶體</button>
+              <button data-select-part="ignitionCoil" class="part-chip px-2.5 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">點火線圈</button>
+              <button data-select-part="sparkPlug" class="part-chip px-2.5 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">分電盤/火星塞</button>
+              <button data-select-part="ignitionSwitch" class="part-chip px-2.5 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">點火開關</button>
+              <button data-select-part="battery" class="part-chip px-2.5 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">12V 電瓶</button>
+            </div>
+
+            <div id="partDetailCard" class="rounded-xl bg-slate-900/90 border border-sky-500/30 p-3.5 text-xs sm:text-sm">
+              <div class="flex items-center justify-between mb-1.5">
+                <h3 id="partTitle" class="font-bold text-sky-300 text-base">正時轉子 (Timing Rotor)</h3>
+                <span id="partCategory" class="text-[11px] px-2 py-0.5 rounded bg-sky-500/20 text-sky-200">磁路調變</span>
+              </div>
+              <p id="partDesc" class="text-slate-300 leading-relaxed mb-2">
+                由導磁鐵材製成，安裝在分電盤軸上隨引擎順時針旋轉，凸角數量與引擎汽缸數相同（本圖為四缸四凸角）。
+              </p>
+              <div class="rounded-lg bg-slate-950/80 border border-slate-800 p-2.5 text-xs text-slate-300">
+                <span class="font-bold text-amber-300">運作關鍵：</span>
+                <span id="partKeypoint">當凸角靠近磁鐵與線圈時，磁通增加產生正電位；當凸角離開時，磁通減少產生負電位。</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * 汽車磁感應式電子點火系統互動模擬器主程式
+     * 物理模型：
+     * - 4 凸角正時轉子，每 90° 完成一次「靠近 → 正對 → 離開」磁通循環
+     * - 相對角度 alpha ∈ [-45°, +45°)，0° 表示凸角與線圈/磁鐵完全對齊（磁通最大）
+     * - 磁通量 Φ(alpha) = Φ_min + (Φ_max - Φ_min) * exp(-alpha^2 / (2 * sigma^2))
+     * - 感應電位 V_sig ∝ dΦ/dt = -dΦ/d(alpha) * omega -> 靠近(alpha<0)為正，離開(alpha>0)為負
+     */
+    (function () {
+      'use strict';
+
+      // ===================== 零件知識庫 =====================
+      const PART_INFO = {
+        rotor: {
+          title: '正時轉子 (Timing Rotor)',
+          category: '磁通變化源',
+          desc: '由高導磁性軟鐵製成，隨引擎曲軸／分電盤軸順時針旋轉。轉子外緣的凸角數量等於引擎汽缸數（本圖為 4 缸引擎，每轉 90° 觸發一次點火）。',
+          keypoint: '轉子本身不帶磁力，而是靠改變「空氣間隙」來讓磁力線忽強忽弱，藉此在線圈中感應出正、負交替的電壓訊號。'
+        },
+        magnet: {
+          title: '永久磁鐵 (Permanent Magnet)',
+          category: '固定磁場源',
+          desc: '提供恆定不變的基礎磁力線，經由導磁鐵芯、空氣間隙與正時轉子形成封閉的磁路。',
+          keypoint: '單有永久磁鐵不會發電，必須配合正時轉子轉動造成磁通量「變化」，信號線圈才會感應出電位。'
+        },
+        pickupCoil: {
+          title: '信號產生器線圈 (Pickup Coil)',
+          category: '電磁感應元件',
+          desc: '由極細漆包線繞在導磁鐵芯上所構成。根據法拉第電磁感應定律，穿過線圈的磁力線數量改變時會產生感應電動勢。',
+          keypoint: '凸角靠近（磁力線增加）→ 輸出正電位（上＋下－）；凸角正對（變化率為 0）→ 0V；凸角離開（磁力線減少）→ 輸出負電位（上－下＋）。'
+        },
+        resistor: {
+          title: '限流電阻 (Bias / Limiting Resistor)',
+          category: '電流限制與偏壓',
+          desc: '串聯在電瓶正極與電晶體基極之間，負責提供適量的基極觸發電流，同時在二極體導通時承擔壓降。',
+          keypoint: '如同「極細的吸管」，把電瓶強大的 12V 電流限制到極微弱的安全值，避免線圈負電位導通二極體時發生短路強碰。'
+        },
+        diode: {
+          title: '二極體 (Blocking / Shunt Diode)',
+          category: '單向電流開關',
+          desc: '具備單向導通特性（只允許電流從上方陽極流向下方陰極），是決定控制電流流向電晶體或流向線圈的守門員。',
+          keypoint: '線圈為正電位時，二極體逆偏截止（封閉），電流轉入電晶體基極；線圈為負電位時，二極體順偏導通（開啟排水孔），搶走基極電流使電晶體截止。'
+        },
+        transistor: {
+          title: 'NPN 功率電晶體 (Power Transistor)',
+          category: '無接點電子開關',
+          desc: '取代傳統容易燒蝕的白金接點，利用微小的基極 (B) 電流，高速控制集極 (C) 到射極 (E) 之間的大電流通斷。',
+          keypoint: '基極獲得電流 → 電晶體導通 (ON)，一次線圈充磁；基極失去電流 → 電晶體瞬間截止 (OFF)，切斷一次電流並觸發高壓點火。'
+        },
+        ignitionCoil: {
+          title: '點火線圈 (Ignition Coil)',
+          category: '升壓變壓器',
+          desc: '由匝數少、線徑粗的「一次（低壓）線圈」與匝數極多、線徑細的「二次（高壓）線圈」共同纏繞在鐵芯上。',
+          keypoint: '充磁期由一次線圈儲存磁能；電晶體瞬間斷電時，磁場劇烈崩潰，依互感效應在二次線圈感應出 20,000～30,000V 的超高壓電！'
+        },
+        sparkPlug: {
+          title: '分電盤與火星塞 (Distributor & Spark Plug)',
+          category: '高壓分配與跳火',
+          desc: '分電盤將二次線圈產生的高壓電依點火順序分配至各汽缸火星塞，高壓電擊穿火星塞電極間隙產生電弧火花。',
+          keypoint: '跳火只發生在圖 6-20「一次電流被瞬間切斷」的那一剎那，而非充磁過程中！'
+        },
+        ignitionSwitch: {
+          title: '點火開關 (Ignition Switch)',
+          category: '系統總電源開關',
+          desc: '駕駛座的鑰匙開關（IG 檔位），控制電瓶 12V 電源是否送入點火線圈與點火器控制電路。',
+          keypoint: '您可以直接點擊電路圖上的點火開關將其關閉，觀察電源切斷後即使轉子轉動、信號線圈仍有感應波形，但不會產生充磁與跳火。'
+        },
+        battery: {
+          title: '12V 汽車電瓶 (Battery)',
+          category: '直流電源供應',
+          desc: '提供整個點火系統所需的 12V 直流電能，正極經點火開關送往電路，負極則連接車身搭鐵 (0V) 構成完整迴路。',
+          keypoint: '電瓶同時供給兩條路：一是經限流電阻的微弱控制電流，二是經點火線圈一次側的強大充磁電流。'
+        }
+      };
+
+      // ===================== 模擬狀態管理 =====================
+      const state = {
+        mode: 'auto',           // 'auto' | 'fig619' | 'aligned' | 'fig620' | 'manual'
+        isPlaying: true,
+        ignitionOn: true,
+        soundEnabled: false,
+        rotorAngle: -22,        // 連續角度（度），順時針遞增
+        speed: 0.8,             // 轉速倍率
+        primaryCurrent: 0.7,    // 歸一化一次側電流 [0..1]
+        prevTransistorOn: true,
+        sparkIntensity: 0,      // 跳火強度 [0..1]
+        dashPhase: 0,           // 導線動畫偏移相位
+        fluxDashPhase: 0,       // 磁力線動畫偏移相位
+        selectedPart: 'rotor',
+        oscHistory: [],         // 示波器歷史資料佇列
+        maxHistory: 260,
+        audioCtx: null,
+        lastSparkAudioTime: 0
+      };
+
+      // ===================== DOM 元素參照 =====================
+      const el = {
+        rotorGroup: document.getElementById('rotorGroup'),
+        fluxPathMain: document.getElementById('fluxPathMain'),
+        fluxPathSub: document.getElementById('fluxPathSub'),
+        airGapGlow: document.getElementById('airGapGlow'),
+        pickupCoilGlow: document.getElementById('pickupCoilGlow'),
+        polarityTop: document.getElementById('polarityTop'),
+        polarityTopText: document.getElementById('polarityTopText'),
+        polarityBottom: document.getElementById('polarityBottom'),
+        polarityBottomText: document.getElementById('polarityBottomText'),
+        miniWavePath: document.getElementById('miniWavePath'),
+        miniWaveLabel: document.getElementById('miniWaveLabel'),
+
+        flowSupplyMain: document.getElementById('flowSupplyMain'),
+        flowResistor: document.getElementById('flowResistor'),
+        flowBaseTrigger: document.getElementById('flowBaseTrigger'),
+        flowDiodeShunt: document.getElementById('flowDiodeShunt'),
+        flowPrimaryCharge: document.getElementById('flowPrimaryCharge'),
+        flowSecondaryHV: document.getElementById('flowSecondaryHV'),
+
+        diodeTri: document.getElementById('diodeTri'),
+        diodeBar: document.getElementById('diodeBar'),
+        diodeStatusText: document.getElementById('diodeStatusText'),
+        transistorCircle: document.getElementById('transistorCircle'),
+        transistorBadgeBg: document.getElementById('transistorBadgeBg'),
+        transistorBadgeText: document.getElementById('transistorBadgeText'),
+        primaryMagField: document.getElementById('primaryMagField'),
+        primaryCoilWire: document.getElementById('primaryCoilWire'),
+        secondaryCoilWire: document.getElementById('secondaryCoilWire'),
+        coilEnergyText: document.getElementById('coilEnergyText'),
+        sparkArcGroup: document.getElementById('sparkArcGroup'),
+        sparkBolt: document.getElementById('sparkBolt'),
+        switchBlade: document.getElementById('switchBlade'),
+        switchStateLabel: document.getElementById('switchStateLabel'),
+
+        stageBadge: document.getElementById('stageBadge'),
+        modeSubBadge: document.getElementById('modeSubBadge'),
+        playPauseBtn: document.getElementById('playPauseBtn'),
+        ignitionBtn: document.getElementById('ignitionBtn'),
+        soundToggleBtn: document.getElementById('soundToggleBtn'),
+        soundIcon: document.getElementById('soundIcon'),
+        angleSlider: document.getElementById('angleSlider'),
+        angleReadout: document.getElementById('angleReadout'),
+        speedSlider: document.getElementById('speedSlider'),
+        speedReadout: document.getElementById('speedReadout'),
+
+        liveStatePill: document.getElementById('liveStatePill'),
+        meterVsig: document.getElementById('meterVsig'),
+        meterTransistor: document.getElementById('meterTransistor'),
+        meterIpri: document.getElementById('meterIpri'),
+
+        step1Tag: document.getElementById('step1Tag'),
+        step1Desc: document.getElementById('step1Desc'),
+        step2Tag: document.getElementById('step2Tag'),
+        step2Desc: document.getElementById('step2Desc'),
+        step3Tag: document.getElementById('step3Tag'),
+        step3Desc: document.getElementById('step3Desc'),
+        stepCard1: document.getElementById('stepCard1'),
+        step2Card: document.getElementById('step2Card'),
+        step3Card: document.getElementById('step3Card'),
+
+        tabConceptBtn: document.getElementById('tabConceptBtn'),
+        tabPartBtn: document.getElementById('tabPartBtn'),
+        tabConceptContent: document.getElementById('tabConceptContent'),
+        tabPartContent: document.getElementById('tabPartContent'),
+        partTitle: document.getElementById('partTitle'),
+        partCategory: document.getElementById('partCategory'),
+        partDesc: document.getElementById('partDesc'),
+        partKeypoint: document.getElementById('partKeypoint'),
+
+        oscCanvas: document.getElementById('oscCanvas'),
+        oscContainer: document.getElementById('oscContainer')
+      };
+
+      // ===================== 音效合成（純 Web Audio API，無外部音檔） =====================
+      function playSparkSound() {
+        if (!state.soundEnabled) return;
+        const nowMs = performance.now();
+        if (nowMs - state.lastSparkAudioTime < 140) return;
+        state.lastSparkAudioTime = nowMs;
+
+        try {
+          if (!state.audioCtx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            state.audioCtx = new AudioCtx();
+          }
+          if (state.audioCtx.state === 'suspended') {
+            state.audioCtx.resume();
+          }
+          const ctx = state.audioCtx;
+          const t = ctx.currentTime;
+
+          // 短促清脆的電弧跳火爆裂聲
+          const bufferSize = Math.floor(ctx.sampleRate * 0.035);
+          const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            const env = Math.exp(-i / (bufferSize * 0.18));
+            data[i] = (Math.random() * 2 - 1) * env;
+          }
+
+          const noise = ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(2800, t);
+          filter.Q.setValueAtTime(1.5, t);
+
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.18, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          noise.start(t);
+        } catch (err) {
+          // 忽略瀏覽器音效限制錯誤
+        }
+      }
+
+      // ===================== 物理計算引擎 =====================
+      /**
+       * 將任意旋轉角度歸一化為單一凸角循環相對角 alpha ∈ [-45°, +45°)
+       * alpha < 0: 凸角靠近磁鐵與線圈
+       * alpha = 0: 凸角正對磁鐵與線圈（磁通最大）
+       * alpha > 0: 凸角離開磁鐵與線圈
+       */
+      function getRelativeAlpha(angleDeg) {
+        let a = ((angleDeg + 45) % 90 + 90) % 90 - 45;
+        return a;
+      }
+
+      /**
+       * 計算當前角度下的磁通量、感應電位與電路邏輯狀態
+       */
+      function computePhysics(alpha, dt, nowSec) {
+        const sigma = 14.5; // 高斯峰寬度（度）
+        const gauss = Math.exp(-(alpha * alpha) / (2 * sigma * sigma));
+
+        // 1. 磁通量 Φ ∈ [0.18, 1.0]
+        const flux = 0.18 + 0.82 * gauss;
+
+        // 2. 感應電位 V_sig（高斯導數：靠近為正、正對為0、離開為負）
+        // 正規化使峰值約 ±3.2 V（隨轉速微幅增加，教學上保持清晰可見）
+        const speedFactor = state.mode === 'auto' ? (0.75 + 0.35 * state.speed) : 1.0;
+        const rawDerivative = (-alpha / sigma) * Math.exp(0.5 - (alpha * alpha) / (2 * sigma * sigma));
+        const vSig = rawDerivative * 3.2 * speedFactor;
+
+        // 3. 判斷階段與二極體／電晶體狀態
+        // 依據課本圖 6-19 / 6-20：
+        // - 靠近產生正電位 (vSig > 0.18V) -> 二極體逆偏截止，基極獲電 -> 電晶體 ON（充磁）
+        // - 正對過零點 (|alpha| <= 2.5°) -> 磁通最大、電壓過零，維持滿磁臨界準備切斷
+        // - 離開產生負電位 (vSig < -0.18V) -> 二極體順偏導通洩流 -> 電晶體 OFF（切斷跳火！）
+        let phase = 'standby'; // 'approaching' | 'aligned' | 'leaving' | 'standby'
+        if (alpha < -2.2 && alpha >= -40) {
+          phase = 'approaching';
+        } else if (Math.abs(alpha) <= 2.2) {
+          phase = 'aligned';
+        } else if (alpha > 2.2 && alpha <= 40) {
+          phase = 'leaving';
+        } else {
+          phase = 'standby';
+        }
+
+        const diodeOn = state.ignitionOn && (vSig < -0.18);
+        // 導通條件：點火開關 ON 且未遭負電位切斷（正電位期間穩定充磁，正對瞬間達最大充磁）
+        const transistorOn = state.ignitionOn && (phase === 'approaching' || phase === 'aligned');
+
+        // 4. 一次線圈充磁電流與二次側高壓跳火計算
+        if (!state.ignitionOn) {
+          state.primaryCurrent = Math.max(0, state.primaryCurrent - dt * 8);
+          state.sparkIntensity = 0;
+        } else if (state.mode === 'fig619') {
+          state.primaryCurrent = 0.85;
+          state.sparkIntensity = 0;
+        } else if (state.mode === 'aligned') {
+          state.primaryCurrent = 1.0;
+          state.sparkIntensity = 0;
+        } else if (state.mode === 'fig620') {
+          state.primaryCurrent = 0;
+          // 在圖 6-20 靜態解剖模式下，週期性閃耀高壓火花讓學生看清跳火路徑
+          state.sparkIntensity = 0.55 + 0.45 * Math.abs(Math.sin(nowSec * 9));
+        } else if (state.mode === 'manual') {
+          if (transistorOn) {
+            // 隨靠近程度由 0 充電至 1
+            const chargeRatio = Math.min(1, Math.max(0.15, (alpha + 40) / 40));
+            state.primaryCurrent = chargeRatio;
+            state.sparkIntensity = 0;
+          } else {
+            state.primaryCurrent = 0;
+            // 在離開初期 (+2.2° ~ +24°) 顯示高壓跳火閃耀
+            if (alpha > 2.2 && alpha < 26) {
+              state.sparkIntensity = 0.65 + 0.35 * Math.abs(Math.sin(nowSec * 12));
+            } else {
+              state.sparkIntensity = 0;
+            }
+          }
+        } else {
+          // 連續自動模擬模式
+          if (transistorOn) {
+            // 依 L/R 時間常數平滑上升充磁
+            const chargeRate = 2.8 * Math.max(0.5, state.speed);
+            state.primaryCurrent += (1 - state.primaryCurrent) * Math.min(1, dt * chargeRate);
+            state.sparkIntensity = Math.max(0, state.sparkIntensity - dt * 5);
+          } else {
+            // 偵測「導通 → 截止」瞬間，觸發高壓跳火！
+            if (state.prevTransistorOn && state.primaryCurrent > 0.25) {
+              state.sparkIntensity = 1.0;
+              playSparkSound();
+            } else {
+              state.sparkIntensity = Math.max(0, state.sparkIntensity - dt * 3.8);
+            }
+            state.primaryCurrent = 0;
+          }
+        }
+
+        state.prevTransistorOn = transistorOn;
+
+        return {
+          alpha,
+          flux,
+          vSig,
+          phase,
+          diodeOn,
+          transistorOn,
+          primaryCurrent: state.primaryCurrent,
+          sparkIntensity: state.sparkIntensity
+        };
+      }
+
+      // ===================== SVG 視覺更新 =====================
+      function renderSVG(phys, dt, nowSec) {
+        // 1. 旋轉正時轉子（順時針為正角度）
+        el.rotorGroup.setAttribute('transform', `rotate(${state.rotorAngle.toFixed(2)}, 245, 222)`);
+
+        // 2. 更新磁力線動畫（密度、寬度、氣隙光暈隨磁通量變化）
+        const fluxSpeed = 28 + phys.flux * 45;
+        state.fluxDashPhase = (state.fluxDashPhase - dt * fluxSpeed) % 1000;
+        el.fluxPathMain.style.strokeDashoffset = state.fluxDashPhase;
+        el.fluxPathSub.style.strokeDashoffset = state.fluxDashPhase * 1.2;
+
+        el.fluxPathMain.setAttribute('stroke-width', (1.8 + phys.flux * 2.8).toFixed(2));
+        el.fluxPathMain.setAttribute('opacity', (0.35 + phys.flux * 0.65).toFixed(2));
+        el.fluxPathSub.setAttribute('opacity', (0.1 + phys.flux * 0.75).toFixed(2));
+        el.airGapGlow.setAttribute('opacity', (0.08 + phys.flux * 0.55).toFixed(2));
+        el.airGapGlow.setAttribute('rx', (12 + phys.flux * 12).toFixed(1));
+
+        // 3. 更新信號線圈極性與迷你脈衝波形
+        const topCircle = el.polarityTop.querySelector('circle');
+        const botCircle = el.polarityBottom.querySelector('circle');
+
+        if (phys.vSig > 0.18) {
+          // 正電位（上＋、下－）
+          topCircle.setAttribute('fill', '#064e3b');
+          topCircle.setAttribute('stroke', '#34d399');
+          el.polarityTopText.textContent = '+';
+          el.polarityTopText.setAttribute('fill', '#34d399');
+
+          botCircle.setAttribute('fill', '#1e293b');
+          botCircle.setAttribute('stroke', '#64748b');
+          el.polarityBottomText.textContent = '−';
+          el.polarityBottomText.setAttribute('fill', '#94a3b8');
+
+          el.pickupCoilGlow.setAttribute('stroke', '#34d399');
+          el.pickupCoilGlow.setAttribute('opacity', Math.min(0.95, Math.abs(phys.vSig) / 3).toFixed(2));
+
+          const peakH = Math.min(16, Math.abs(phys.vSig) * 4.8);
+          el.miniWavePath.setAttribute('d', `M 8 20 C 32 20, 42 ${(20 - peakH).toFixed(1)}, 50 ${(20 - peakH).toFixed(1)} C 56 ${(20 - peakH).toFixed(1)}, 58 20, 86 20`);
+          el.miniWavePath.setAttribute('stroke', '#34d399');
+          el.miniWaveLabel.textContent = '產生正電位 (+)';
+          el.miniWaveLabel.setAttribute('fill', '#34d399');
+        } else if (phys.vSig < -0.18) {
+          // 負電位（上－、下＋）
+          topCircle.setAttribute('fill', '#4a044e');
+          topCircle.setAttribute('stroke', '#e879f9');
+          el.polarityTopText.textContent = '−';
+          el.polarityTopText.setAttribute('fill', '#e879f9');
+
+          botCircle.setAttribute('fill', '#064e3b');
+          botCircle.setAttribute('stroke', '#34d399');
+          el.polarityBottomText.textContent = '+';
+          el.polarityBottomText.setAttribute('fill', '#34d399');
+
+          el.pickupCoilGlow.setAttribute('stroke', '#e879f9');
+          el.pickupCoilGlow.setAttribute('opacity', Math.min(0.95, Math.abs(phys.vSig) / 3).toFixed(2));
+
+          const troughH = Math.min(16, Math.abs(phys.vSig) * 4.8);
+          el.miniWavePath.setAttribute('d', `M 8 20 C 34 20, 38 ${(20 + troughH).toFixed(1)}, 46 ${(20 + troughH).toFixed(1)} C 54 ${(20 + troughH).toFixed(1)}, 62 20, 86 20`);
+          el.miniWavePath.setAttribute('stroke', '#e879f9');
+          el.miniWaveLabel.textContent = '產生負電位 (−)';
+          el.miniWaveLabel.setAttribute('fill', '#e879f9');
+        } else {
+          // 過零點或平緩區
+          topCircle.setAttribute('fill', '#1e293b');
+          topCircle.setAttribute('stroke', '#475569');
+          el.polarityTopText.textContent = '0';
+          el.polarityTopText.setAttribute('fill', '#94a3b8');
+
+          botCircle.setAttribute('fill', '#1e293b');
+          botCircle.setAttribute('stroke', '#475569');
+          el.polarityBottomText.textContent = '0';
+          el.polarityBottomText.setAttribute('fill', '#94a3b8');
+
+          el.pickupCoilGlow.setAttribute('opacity', '0.08');
+          el.miniWavePath.setAttribute('d', 'M 8 20 L 86 20');
+          el.miniWavePath.setAttribute('stroke', '#38bdf8');
+          el.miniWaveLabel.textContent = phys.phase === 'aligned' ? '磁通最大 (0V)' : '待機 (0V)';
+          el.miniWaveLabel.setAttribute('fill', '#7dd3fc');
+        }
+
+        // 4. 導線流動偏移
+        state.dashPhase = (state.dashPhase - dt * 52) % 1000;
+        const fastDash = state.dashPhase * 1.45;
+
+        // 點火開關視覺
+        if (state.ignitionOn) {
+          el.switchBlade.setAttribute('x2', '855');
+          el.switchBlade.setAttribute('y2', '128');
+          el.switchBlade.setAttribute('stroke', '#34d399');
+          el.switchStateLabel.textContent = 'ON';
+          el.switchStateLabel.setAttribute('fill', '#34d399');
+        } else {
+          el.switchBlade.setAttribute('x2', '872');
+          el.switchBlade.setAttribute('y2', '132');
+          el.switchBlade.setAttribute('stroke', '#f87171');
+          el.switchStateLabel.textContent = 'OFF';
+          el.switchStateLabel.setAttribute('fill', '#f87171');
+        }
+
+        // 5. 各支路電流動畫顯示控制
+        const supplyActive = state.ignitionOn && (phys.transistorOn || phys.diodeOn);
+        el.flowSupplyMain.setAttribute('opacity', supplyActive ? '0.92' : '0');
+        el.flowSupplyMain.style.strokeDashoffset = state.dashPhase;
+
+        el.flowResistor.setAttribute('opacity', supplyActive ? '0.95' : '0');
+        el.flowResistor.style.strokeDashoffset = state.dashPhase;
+
+        // 基極觸發電流（電晶體 ON 時）
+        el.flowBaseTrigger.setAttribute('opacity', phys.transistorOn ? '0.95' : '0');
+        el.flowBaseTrigger.style.strokeDashoffset = state.dashPhase;
+
+        // 二極體洩流電流（負電位導通二極體時）
+        el.flowDiodeShunt.setAttribute('opacity', phys.diodeOn ? '0.98' : '0');
+        el.flowDiodeShunt.style.strokeDashoffset = state.dashPhase * 1.15;
+
+        // 二極體視覺狀態
+        if (!state.ignitionOn) {
+          el.diodeTri.setAttribute('fill', '#334155');
+          el.diodeTri.setAttribute('stroke', '#64748b');
+          el.diodeBar.setAttribute('stroke', '#64748b');
+          el.diodeStatusText.textContent = '無電源';
+          el.diodeStatusText.setAttribute('fill', '#64748b');
+        } else if (phys.diodeOn) {
+          el.diodeTri.setAttribute('fill', '#c026d3');
+          el.diodeTri.setAttribute('stroke', '#f0abfc');
+          el.diodeBar.setAttribute('stroke', '#f0abfc');
+          el.diodeStatusText.textContent = '順偏導通(洩流)';
+          el.diodeStatusText.setAttribute('fill', '#e879f9');
+        } else {
+          el.diodeTri.setAttribute('fill', '#1e293b');
+          el.diodeTri.setAttribute('stroke', '#94a3b8');
+          el.diodeBar.setAttribute('stroke', '#f87171');
+          el.diodeStatusText.textContent = '逆偏截止(阻擋)';
+          el.diodeStatusText.setAttribute('fill', '#fb7185');
+        }
+
+        // 6. 電晶體視覺狀態
+        if (phys.transistorOn) {
+          el.transistorCircle.setAttribute('stroke', '#34d399');
+          el.transistorCircle.setAttribute('fill', 'rgba(6, 78, 59, 0.45)');
+          el.transistorBadgeBg.setAttribute('fill', '#064e3b');
+          el.transistorBadgeBg.setAttribute('stroke', '#34d399');
+          el.transistorBadgeText.textContent = '導通 ON';
+          el.transistorBadgeText.setAttribute('fill', '#6ee7b7');
+        } else {
+          el.transistorCircle.setAttribute('stroke', '#64748b');
+          el.transistorCircle.setAttribute('fill', '#0f172a');
+          el.transistorBadgeBg.setAttribute('fill', '#3f1224');
+          el.transistorBadgeBg.setAttribute('stroke', '#fb7185');
+          el.transistorBadgeText.textContent = state.ignitionOn ? '截止 OFF' : '電源 OFF';
+          el.transistorBadgeText.setAttribute('fill', '#fda4af');
+        }
+
+        // 7. 一次側充磁電流與磁場光暈
+        const pCur = phys.primaryCurrent;
+        if (pCur > 0.03) {
+          el.flowPrimaryCharge.setAttribute('opacity', (0.35 + pCur * 0.65).toFixed(2));
+          el.flowPrimaryCharge.style.strokeDashoffset = fastDash;
+          el.primaryMagField.setAttribute('opacity', (pCur * 0.95).toFixed(2));
+          el.primaryMagField.setAttribute('rx', (28 + pCur * 28).toFixed(1));
+          el.primaryMagField.setAttribute('ry', (38 + pCur * 24).toFixed(1));
+          el.primaryCoilWire.setAttribute('stroke', '#fb7185');
+          el.coilEnergyText.textContent = pCur > 0.9 ? '充磁飽滿！' : '一次側充磁中';
+          el.coilEnergyText.setAttribute('fill', '#fb7185');
+        } else {
+          el.flowPrimaryCharge.setAttribute('opacity', '0');
+          el.primaryMagField.setAttribute('opacity', '0');
+          el.primaryCoilWire.setAttribute('stroke', '#94a3b8');
+          el.coilEnergyText.textContent = phys.sparkIntensity > 0.15 ? '磁場崩潰⚡升壓' : (state.ignitionOn ? '電流切斷' : '已斷電');
+          el.coilEnergyText.setAttribute('fill', phys.sparkIntensity > 0.15 ? '#fde047' : '#64748b');
+        }
+
+        // 8. 二次側高壓火花動畫
+        if (phys.sparkIntensity > 0.08) {
+          const sp = phys.sparkIntensity;
+          el.flowSecondaryHV.setAttribute('opacity', sp.toFixed(2));
+          el.flowSecondaryHV.style.strokeDashoffset = fastDash * 1.8;
+          el.secondaryCoilWire.setAttribute('stroke', '#fde047');
+          el.sparkArcGroup.setAttribute('opacity', Math.min(1, sp * 1.2).toFixed(2));
+
+          // 閃電微幅抖動，更有真實高壓電弧感
+          const jitter = Math.sin(nowSec * 90) * 2.5;
+          el.sparkBolt.setAttribute('d', `M 790 261 L ${(786 + jitter).toFixed(1)} 265 L ${(793 - jitter).toFixed(1)} 268 L 789 272`);
+        } else {
+          el.flowSecondaryHV.setAttribute('opacity', '0');
+          el.secondaryCoilWire.setAttribute('stroke', '#60a5fa');
+          el.sparkArcGroup.setAttribute('opacity', '0');
+        }
+      }
+
+      // ===================== 右側文字與儀表同步更新 =====================
+      let lastUiPhaseKey = '';
+      function renderUI(phys) {
+        // 即時數值表
+        const vSign = phys.vSig > 0.05 ? '+' : '';
+        el.meterVsig.textContent = `${vSign}${phys.vSig.toFixed(1)} V`;
+        el.meterVsig.className = 'font-mono text-base font-bold mt-0.5 ' +
+          (phys.vSig > 0.18 ? 'text-emerald-400' : phys.vSig < -0.18 ? 'text-fuchsia-400' : 'text-sky-400');
+
+        el.meterTransistor.textContent = phys.transistorOn ? 'ON 導通' : 'OFF 截止';
+        el.meterTransistor.className = 'font-mono text-base font-bold mt-0.5 ' +
+          (phys.transistorOn ? 'text-emerald-400' : 'text-rose-400');
+
+        const amps = (phys.primaryCurrent * 4.2).toFixed(1);
+        el.meterIpri.textContent = `${amps} A`;
+        el.meterIpri.className = 'font-mono text-base font-bold mt-0.5 ' +
+          (phys.primaryCurrent > 0.1 ? 'text-rose-400' : 'text-slate-500');
+
+        // 角度讀數與滑桿位置同步（非手動拖曳時更新滑桿）
+        const phaseWord = phys.phase === 'approaching' ? '靠近中' :
+                          phys.phase === 'aligned' ? '正對磁鐵' :
+                          phys.phase === 'leaving' ? '離開中' : '凸角間距';
+        el.angleReadout.textContent = `${phys.alpha >= 0 ? '+' : ''}${phys.alpha.toFixed(1)}° (${phaseWord})`;
+        if (document.activeElement !== el.angleSlider) {
+          el.angleSlider.value = phys.alpha.toFixed(1);
+        }
+
+        // 僅在階段改變時更新大段說明文字，減少 DOM 重繪
+        const uiKey = `${state.ignitionOn}-${phys.phase}-${phys.sparkIntensity > 0.2 ? 'spark' : 'no'}`;
+        if (uiKey === lastUiPhaseKey) return;
+        lastUiPhaseKey = uiKey;
+
+        if (!state.ignitionOn) {
+          el.stageBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600';
+          el.stageBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500"></span><span>點火開關已關閉 (OFF) — 僅磁感應運作，無充磁與點火</span>';
+          el.liveStatePill.textContent = '電源關閉';
+          el.liveStatePill.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-slate-400 border border-slate-700';
+
+          el.step1Tag.textContent = '獨立感應中';
+          el.step1Desc.textContent = '即使關閉點火開關，只要正時轉子轉動，永久磁鐵與線圈仍會因磁通量變化感應出正、負電位波形。';
+          el.step2Tag.textContent = '無電瓶供電';
+          el.step2Desc.textContent = '右側點火開關斷開，12V 電瓶電流無法進入限流電阻與控制迴路。';
+          el.step3Tag.textContent = '系統休止';
+          el.step3Desc.textContent = '電晶體與點火線圈均無電流通過，因此不會充磁也不會產生高壓跳火。';
+          return;
+        }
+
+        if (phys.phase === 'approaching') {
+          el.stageBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+          el.stageBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>圖 6-19 階段：凸角靠近磁鐵（產生正電位 → 低壓線圈充磁）</span>';
+          el.liveStatePill.textContent = '圖 6-19 充磁期';
+          el.liveStatePill.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+
+          el.step1Tag.textContent = '磁力線增加 (+)';
+          el.step1Desc.textContent = '正時轉子順時針旋轉，凸角靠近磁鐵與線圈鐵芯，氣隙縮小使藍色磁力線迅速增加，線圈感應出「上正、下負」的綠色正電位。';
+          el.step2Tag.textContent = '二極體截止 → 觸發基極';
+          el.step2Desc.textContent = '電瓶電流經開關與限流電阻（琥珀色）向下，但被線圈正電位頂住使二極體逆偏截止，電流被迫右轉注入電晶體基極 (B)。';
+          el.step3Tag.textContent = '電晶體 ON → 一次充磁';
+          el.step3Desc.textContent = '電晶體導通 (ON)，電瓶強大電流（紅色）流經一次低壓線圈與電晶體搭鐵，在點火線圈內建立充沛磁場儲能。';
+        } else if (phys.phase === 'aligned') {
+          el.stageBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40';
+          el.stageBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-sky-400"></span><span>臨界過零點：凸角正對磁鐵（磁通最大・充磁飽滿・準備切斷）</span>';
+          el.liveStatePill.textContent = '磁通頂點 0V';
+          el.liveStatePill.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40';
+
+          el.step1Tag.textContent = '磁通達最大值';
+          el.step1Desc.textContent = '凸角正對磁鐵與鐵芯，氣隙最小、藍色磁力線最密集！但因這一瞬間磁通「不再增加也不再減少」（變化率為 0），感應電壓正好通過 0V。';
+          el.step2Tag.textContent = '切換臨界點';
+          el.step2Desc.textContent = '只要轉子再順時針轉過一點點，線圈電壓便會由 0V 瞬間反轉為負電位，二極體即將導通。';
+          el.step3Tag.textContent = '充磁達最高峰';
+          el.step3Desc.textContent = '一次線圈磁場能量已累積到最高點，下一毫秒切斷電流時將釋放出最強大的高壓火花！';
+        } else if (phys.phase === 'leaving') {
+          el.stageBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-500/50';
+          el.stageBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-yellow-300 animate-ping"></span><span>圖 6-20 階段：凸角離開磁鐵（產生負電位 → 切斷低壓・高壓跳火⚡）</span>';
+          el.liveStatePill.textContent = '圖 6-20 斷電跳火 ⚡';
+          el.liveStatePill.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-yellow-500/20 text-yellow-200 border border-yellow-400/50';
+
+          el.step1Tag.textContent = '磁力線減少 (−)';
+          el.step1Desc.textContent = '凸角順時針離開磁鐵與鐵芯，氣隙拉大、藍色磁力線迅速減少，線圈反轉感應出「上負、下正」的紫色負電位。';
+          el.step2Tag.textContent = '二極體導通 → 吸走電流';
+          el.step2Desc.textContent = '紫色負電位讓二極體順偏導通（打開排水孔），將通過限流電阻的微弱電流全部向下引走（紫色虛線），完全不會短路強碰！';
+          el.step3Tag.textContent = '電晶體 OFF → 高壓跳火';
+          el.step3Desc.textContent = '電晶體失去基極電流而瞬間截止 (OFF)，一次側電流驟斷使磁場崩潰，二次高壓線圈感應出數萬伏特高壓電送至火星塞跳火！';
+        } else {
+          el.stageBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700';
+          el.stageBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-slate-400"></span><span>凸角間隔期：等待下一個凸角靠近（準備下一缸點火）</span>';
+          el.liveStatePill.textContent = '間隔待機';
+          el.liveStatePill.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700';
+
+          el.step1Tag.textContent = '磁通低谷';
+          el.step1Desc.textContent = '目前正處於兩個凸角之間，空氣間隙最大、磁力線最微弱且幾乎無變化，信號線圈電壓約為 0V。';
+          el.step2Tag.textContent = '準備觸發';
+          el.step2Desc.textContent = '隨著正時轉子持續順時針轉動，下一個凸角即將進入感應區，重新啟動充磁循環。';
+          el.step3Tag.textContent = '等待下一循環';
+          el.step3Desc.textContent = '完成本次火星塞跳火，系統短暫休止後隨即進入下一汽缸的充磁週期。';
+        }
+      }
+
+      // ===================== 示波器 Canvas 繪製 =====================
+      let oscWidth = 600;
+      let oscHeight = 180;
+
+      function resizeOscCanvas() {
+        const rect = el.oscContainer.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        oscWidth = Math.max(200, rect.width);
+        oscHeight = Math.max(120, rect.height);
+        el.oscCanvas.width = Math.floor(oscWidth * dpr);
+        el.oscCanvas.height = Math.floor(oscHeight * dpr);
+        const ctx = el.oscCanvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function renderOscilloscope(phys) {
+        // 僅在動態運轉時推入新歷史點；靜態解剖模式仍緩慢推入以呈現穩定電平
+        state.oscHistory.push({
+          flux: phys.flux,
+          vSig: phys.vSig,
+          iPri: phys.primaryCurrent,
+          spark: phys.sparkIntensity > 0.85
+        });
+        if (state.oscHistory.length > state.maxHistory) {
+          state.oscHistory.shift();
+        }
+
+        const ctx = el.oscCanvas.getContext('2d');
+        ctx.clearRect(0, 0, oscWidth, oscHeight);
+
+        // 1. 背景網格與基準線
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+        ctx.lineWidth = 1;
+        const rows = 4;
+        for (let r = 1; r < rows; r++) {
+          const y = (oscHeight / rows) * r;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(oscWidth, y);
+          ctx.stroke();
+        }
+        const cols = 10;
+        for (let c = 1; c < cols; c++) {
+          const x = (oscWidth / cols) * c;
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, oscHeight);
+          ctx.stroke();
+        }
+
+        // 中央 0V 基準線
+        const midY = oscHeight * 0.52;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(0, midY);
+        ctx.lineTo(oscWidth, midY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 座標軸標註
+        ctx.font = '11px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#64748b';
+        ctx.fillText('+V', 8, 16);
+        ctx.fillText('0V', 8, midY - 4);
+        ctx.fillText('-V', 8, oscHeight - 8);
+
+        const hist = state.oscHistory;
+        if (hist.length < 2) return;
+        const dx = oscWidth / (state.maxHistory - 1);
+
+        // 2. 繪製一次側充磁電流（紅色半透明填充 + 實線，置於下半與中央上方）
+        const iBaseY = oscHeight - 16;
+        const iMaxH = oscHeight * 0.36;
+        ctx.beginPath();
+        for (let i = 0; i < hist.length; i++) {
+          const x = i * dx;
+          const y = iBaseY - hist[i].iPri * iMaxH;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.9)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // 填充一次電流面積
+        ctx.lineTo((hist.length - 1) * dx, iBaseY);
+        ctx.lineTo(0, iBaseY);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.14)';
+        ctx.fill();
+
+        // 3. 繪製磁通量 Φ（青色虛線）
+        ctx.beginPath();
+        ctx.setLineDash([5, 4]);
+        for (let i = 0; i < hist.length; i++) {
+          const x = i * dx;
+          const y = oscHeight * 0.84 - hist[i].flux * (oscHeight * 0.66);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 4. 繪製信號線圈感應電壓 V_sig（正段綠色、負段紫色！）
+        const vScale = oscHeight * 0.11;
+        for (let i = 1; i < hist.length; i++) {
+          const x0 = (i - 1) * dx;
+          const y0 = midY - hist[i - 1].vSig * vScale;
+          const x1 = i * dx;
+          const y1 = midY - hist[i].vSig * vScale;
+
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y1);
+          const avgV = (hist[i - 1].vSig + hist[i].vSig) * 0.5;
+          if (avgV > 0.12) {
+            ctx.strokeStyle = '#34d399';
+          } else if (avgV < -0.12) {
+            ctx.strokeStyle = '#e879f9';
+          } else {
+            ctx.strokeStyle = '#94a3b8';
+          }
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
+
+          // 標記高壓跳火尖峰
+          if (hist[i].spark && !hist[i - 1].spark) {
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(x1, 14);
+            ctx.lineTo(x1, oscHeight - 14);
+            ctx.stroke();
+
+            ctx.fillStyle = '#fde047';
+            ctx.font = 'bold 13px sans-serif';
+            ctx.fillText('⚡', x1 - 7, 15);
+          }
+        }
+
+        // 最右側即時亮點
+        const lastIdx = hist.length - 1;
+        const lastX = lastIdx * dx;
+        const lastY = midY - hist[lastIdx].vSig * vScale;
+        ctx.beginPath();
+        ctx.arc(lastX, lastY, 4, 0, Math.PI * 2);
+        ctx.fillStyle = hist[lastIdx].vSig > 0.12 ? '#34d399' : hist[lastIdx].vSig < -0.12 ? '#e879f9' : '#38bdf8';
+        ctx.fill();
+      }
+
+      // ===================== 互動控制邏輯 =====================
+      function setPreset(preset) {
+        state.mode = preset;
+        // 更新按鈕高亮樣式
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+          const isActive = btn.dataset.preset === preset;
+          if (isActive) {
+            btn.className = 'preset-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-sky-500 text-slate-950 shadow-lg shadow-sky-500/25 transition flex items-center gap-1.5';
+          } else {
+            const p = btn.dataset.preset;
+            const colorCls = p === 'fig619' ? 'text-emerald-300 border-emerald-500/30' :
+                             p === 'aligned' ? 'text-sky-300 border-sky-500/30' :
+                             p === 'fig620' ? 'text-fuchsia-300 border-fuchsia-500/30' :
+                             'text-slate-200 border-slate-700';
+            btn.className = `preset-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 ${colorCls} border transition`;
+          }
+        });
+
+        if (preset === 'auto') {
+          state.isPlaying = true;
+          el.playPauseBtn.textContent = '⏸ 暫停';
+          el.modeSubBadge.textContent = '連續動態模擬中';
+        } else if (preset === 'fig619') {
+          state.isPlaying = false;
+          state.rotorAngle = -19; // 凸角明顯靠近位置（對照課本圖 6-19）
+          el.playPauseBtn.textContent = '▶ 恢復旋轉';
+          el.modeSubBadge.textContent = '靜態解剖：圖 6-19（電流持續動態演示）';
+        } else if (preset === 'aligned') {
+          state.isPlaying = false;
+          state.rotorAngle = 0;   // 凸角正對磁鐵與線圈
+          el.playPauseBtn.textContent = '▶ 恢復旋轉';
+          el.modeSubBadge.textContent = '靜態解剖：磁通最大臨界點';
+        } else if (preset === 'fig620') {
+          state.isPlaying = false;
+          state.rotorAngle = 16;  // 凸角明顯離開位置（對照課本圖 6-20）
+          el.playPauseBtn.textContent = '▶ 恢復旋轉';
+          el.modeSubBadge.textContent = '靜態解剖：圖 6-20（跳火持續動態演示）';
+          if (state.ignitionOn) playSparkSound();
+        }
+      }
+
+      function toggleIgnition() {
+        state.ignitionOn = !state.ignitionOn;
+        if (state.ignitionOn) {
+          el.ignitionBtn.textContent = '🔑 點火開關：ON';
+          el.ignitionBtn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/50 transition';
+        } else {
+          el.ignitionBtn.textContent = '🔑 點火開關：OFF';
+          el.ignitionBtn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/50 transition';
+        }
+        lastUiPhaseKey = '';
+      }
+
+      function showPartDetail(partKey) {
+        const info = PART_INFO[partKey];
+        if (!info) return;
+        state.selectedPart = partKey;
+
+        // 切換至零件解剖分頁
+        switchRightTab('part');
+
+        el.partTitle.textContent = info.title;
+        el.partCategory.textContent = info.category;
+        el.partDesc.textContent = info.desc;
+        el.partKeypoint.textContent = info.keypoint;
+
+        // 更新 SVG 選取光暈
+        document.querySelectorAll('.interactive-part').forEach(node => {
+          node.classList.toggle('selected-part', node.dataset.part === partKey);
+        });
+
+        // 更新標籤按鈕狀態
+        document.querySelectorAll('.part-chip').forEach(btn => {
+          const active = btn.dataset.selectPart === partKey;
+          btn.className = active
+            ? 'part-chip px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 transition'
+            : 'part-chip px-2.5 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition';
+        });
+      }
+
+      function switchRightTab(tab) {
+        if (tab === 'concept') {
+          el.tabConceptContent.classList.remove('hidden');
+          el.tabPartContent.classList.add('hidden');
+          el.tabConceptBtn.className = 'flex-1 py-2 rounded-lg bg-indigo-500/25 text-indigo-200 border border-indigo-500/40 transition';
+          el.tabPartBtn.className = 'flex-1 py-2 rounded-lg text-slate-400 hover:text-slate-200 transition';
+        } else {
+          el.tabConceptContent.classList.add('hidden');
+          el.tabPartContent.classList.remove('hidden');
+          el.tabPartBtn.className = 'flex-1 py-2 rounded-lg bg-sky-500/25 text-sky-200 border border-sky-500/40 transition';
+          el.tabConceptBtn.className = 'flex-1 py-2 rounded-lg text-slate-400 hover:text-slate-200 transition';
+        }
+      }
+
+      // ===================== 綁定事件監聽器 =====================
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => setPreset(btn.dataset.preset));
+      });
+
+      el.playPauseBtn.addEventListener('click', () => {
+        if (state.mode !== 'auto') {
+          setPreset('auto');
+        } else {
+          state.isPlaying = !state.isPlaying;
+          el.playPauseBtn.textContent = state.isPlaying ? '⏸ 暫停' : '▶ 繼續';
+          el.modeSubBadge.textContent = state.isPlaying ? '連續動態模擬中' : '已暫停（可拖曳角度滑桿檢視）';
+        }
+      });
+
+      el.ignitionBtn.addEventListener('click', toggleIgnition);
+
+      el.soundToggleBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        el.soundIcon.textContent = state.soundEnabled ? '🔊' : '🔇';
+        el.soundToggleBtn.classList.toggle('border-sky-500/60', state.soundEnabled);
+        el.soundToggleBtn.classList.toggle('text-sky-300', state.soundEnabled);
+      });
+
+      // 手動旋轉滑桿
+      el.angleSlider.addEventListener('input', (e) => {
+        state.mode = 'manual';
+        state.isPlaying = false;
+        state.rotorAngle = parseFloat(e.target.value);
+        el.playPauseBtn.textContent = '▶ 恢復旋轉';
+        el.modeSubBadge.textContent = '手動微調角度模式';
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+          btn.className = 'preset-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition';
+        });
+      });
+
+      // 速度滑桿
+      el.speedSlider.addEventListener('input', (e) => {
+        state.speed = parseFloat(e.target.value);
+        const label = state.speed <= 0.4 ? '超慢動作' : state.speed >= 1.8 ? '高速運轉' : '教學標準';
+        el.speedReadout.textContent = `${state.speed.toFixed(1)}x (${label})`;
+      });
+
+      // 點擊 SVG 零件（點擊點火開關會同時切換開關並顯示詳解）
+      document.querySelectorAll('.interactive-part').forEach(node => {
+        node.addEventListener('click', () => {
+          const partKey = node.dataset.part;
+          if (partKey === 'ignitionSwitch') {
+            toggleIgnition();
+          }
+          showPartDetail(partKey);
+        });
+      });
+
+      // 點擊零件標籤鈕
+      document.querySelectorAll('.part-chip').forEach(btn => {
+        btn.addEventListener('click', () => showPartDetail(btn.dataset.selectPart));
+      });
+
+      // 右側分頁切換
+      el.tabConceptBtn.addEventListener('click', () => switchRightTab('concept'));
+      el.tabPartBtn.addEventListener('click', () => switchRightTab('part'));
+
+      // 鍵盤快捷鍵（空白鍵播放/暫停，左右鍵微調正時轉子角度）
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT') return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          el.playPauseBtn.click();
+        } else if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') {
+          e.preventDefault();
+          state.mode = 'manual';
+          state.isPlaying = false;
+          const step = e.code === 'ArrowRight' ? 2 : -2;
+          state.rotorAngle = getRelativeAlpha(state.rotorAngle + step);
+          el.playPauseBtn.textContent = '▶ 恢復旋轉';
+          el.modeSubBadge.textContent = '鍵盤微調角度模式';
+        }
+      });
+
+      window.addEventListener('resize', resizeOscCanvas);
+
+      // ===================== 主動畫迴圈 =====================
+      let lastTime = performance.now();
+      let oscAccumulator = 0;
+
+      function animate(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        const nowSec = now / 1000;
+
+        // 若處於連續自動模擬且播放中，依順時針方向（角度增加）平滑旋轉
+        if (state.mode === 'auto' && state.isPlaying) {
+          const degPerSec = 38 * state.speed;
+          state.rotorAngle = (state.rotorAngle + degPerSec * dt) % 360;
+        }
+
+        const alpha = getRelativeAlpha(state.rotorAngle);
+        const phys = computePhysics(alpha, dt, nowSec);
+
+        renderSVG(phys, dt, nowSec);
+        renderUI(phys);
+
+        // 示波器以固定節奏更新（約 35Hz），保持波形比例美觀清晰
+        oscAccumulator += dt;
+        if (oscAccumulator >= 0.028) {
+          oscAccumulator = 0;
+          renderOscilloscope(phys);
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      // 初始化
+      window.addEventListener('load', () => {
+        resizeOscCanvas();
+        // 預先填入一小段初始歷史波形，讓畫面一載入就有漂亮示波器線條
+        for (let i = 0; i < 60; i++) {
+          state.oscHistory.push({ flux: 0.2, vSig: 0, iPri: 0, spark: false });
+        }
+        el.speedReadout.textContent = `${state.speed.toFixed(1)}x (教學標準)`;
+        setPreset('auto');
+        requestAnimationFrame(animate);
+      });
+    })();
+  </script>
+</body>
+</html>
